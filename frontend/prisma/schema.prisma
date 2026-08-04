@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id @default(cuid())
+  clerkId      String   @unique
+  name         String
+  email        String   @unique
+  role         String   @default("both") // need_help | can_help | both
+  skills       String[] @default([])
+  interests    String[] @default([])
+  location     String?
+  trustScore   Int      @default(0)
+  isAdmin      Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  requests     Request[]
+  helperResponses HelperResponse[]
+  messagesSent    Message[] @relation("sender")
+  messagesReceived Message[] @relation("receiver")
+  notifications Notification[]
+  userBadges   UserBadge[]
+}
+
+model Request {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  title       String
+  description String
+  category    String
+  urgency     String   @default("medium") // low | medium | high
+  tags        String[] @default([])
+  status      String   @default("open") // open | solved
+  createdAt   DateTime @default(now())
+  helperResponses HelperResponse[]
+  messages     Message[]
+}
+
+model HelperResponse {
+  id         String   @id @default(cuid())
+  requestId  String
+  request    Request  @relation(fields: [requestId], references: [id])
+  helperId   String
+  helper     User     @relation(fields: [helperId], references: [id])
+  status     String   @default("offered") // offered | accepted
+  createdAt  DateTime @default(now())
+
+  @@unique([requestId, helperId])
+}
+
+model Message {
+  id         String   @id @default(cuid())
+  requestId  String
+  request    Request  @relation(fields: [requestId], references: [id])
+  senderId   String
+  sender     User     @relation("sender", fields: [senderId], references: [id])
+  receiverId String
+  receiver   User     @relation("receiver", fields: [receiverId], references: [id])
+  content    String
+  isRead     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  type      String // match, help_offer, status_change, message
+  content   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Badge {
+  id          String      @id @default(cuid())
+  name        String      @unique
+  description String
+  icon        String
+  userBadges  UserBadge[]
+}
+
+model UserBadge {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  badgeId   String
+  badge     Badge    @relation(fields: [badgeId], references: [id])
+  earnedAt  DateTime @default(now())
+
+  @@unique([userId, badgeId])
+}
